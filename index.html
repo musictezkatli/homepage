@@ -435,7 +435,7 @@
     <button class="icon" data-open="tank"><canvas data-three-icon="tank" width="160" height="124"></canvas><span>Links</span></button>
     <button class="icon" data-open="profile"><canvas data-three-icon="profile" width="160" height="124"></canvas><span>Profile</span></button>
   </div>
-  <div class="upd-note"><b>最終更新日</b><span>2026.11.21</span><span class="upd-what">・サイトが開設されました<br>・プロフィールにライブのフライヤーを追加<br>・ContactにInstagramを追加<br>・ことりがたまにサーフィンします<br>・ツールバーを非表示にすることを推奨します</span></div>
+  <div class="upd-note"><b>最終更新日</b><span>2026.11.30</span><span class="upd-what">・サイトが開設されました<br>・プロフィールにライブのフライヤーを追加<br>・ContactにInstagramを追加<br>・「テクノの嗜み」にチケット購入ページを追加<br>・ことりがたまにサーフィンします<br>・ツールバーを非表示にすることを推奨します</span></div>
   </div>
 </div>
 
@@ -458,7 +458,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v300</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v301</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -738,7 +738,7 @@ function openMsg(kind, title, msg){
   rec.el.querySelector(".statusbar span").textContent = title;
 }
 const LIVE_DETAILS = {
-  tekuno: { img:"tekuno", title:"テクノの嗜み", event:"dfer vol.102",
+  tekuno: { img:"tekuno", title:"テクノの嗜み", event:"dfer vol.102", ticket:"https://tiget.net/events/537525",
     rows:[["日時","2026年12月12日（土）"],["会場","柴崎MOD"],["住所","東京都調布市菊野台1-20-2 AVANT柴崎 B1F"],["時間","open 18:00 / start 18:30"],["料金","adv ¥3,000 / door ¥3,400（+1d）"],["共演","OXYMONON\nCiiFa\nMicroLlama\nFUNA\nTezKa"]] },
   jan17: { img:"", title:"タイトル未定", event:"",
     rows:[["日時","2027年1月17日（日）"],["会場","未定"],["時間","未定"],["料金","未定"],["共演","未定"]] }
@@ -765,6 +765,13 @@ function openLiveDetail(key){
     const s = document.createElement("span"); s.textContent = r[1];
     row.appendChild(b); row.appendChild(s); info.appendChild(row);
   });
+  if(d.ticket){
+    const links = document.createElement("div"); links.className = "rel-links";
+    const a = document.createElement("a");
+    a.className = "rel-link-btn"; a.href = d.ticket; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "チケットを予約する（TIGET） ↗";
+    links.appendChild(a); info.appendChild(links);
+  }
   wrap.appendChild(info); body.appendChild(wrap);
   rec.el.querySelector(".statusbar span").textContent = d.rows[0][1] + " " + d.title;
 }
