@@ -435,7 +435,7 @@
     <button class="icon" data-open="tank"><canvas data-three-icon="tank" width="160" height="124"></canvas><span>Links</span></button>
     <button class="icon" data-open="profile"><canvas data-three-icon="profile" width="160" height="124"></canvas><span>Profile</span></button>
   </div>
-  <div class="upd-note"><b>最終更新日</b><span>2026.12.08</span><span class="upd-what">・サイトが開設されました<br>・プロフィールにライブのフライヤーを追加<br>・ContactにInstagramを追加<br>・「テクノの嗜み」にチケット購入ページを追加<br>・ライブ情報に「AURA Tokyo」を追加<br>・ことりがたまにサーフィンします<br>・ツールバーを非表示にすることを推奨します</span></div>
+  <div class="upd-note"><b>最終更新日</b><span>2026.12.14</span><span class="upd-what">・サイトが開設されました<br>・プロフィールにライブのフライヤーを追加<br>・ContactにInstagramを追加<br>・「テクノの嗜み」にチケット購入ページを追加<br>・ライブ情報に「AURA Tokyo」を追加<br>・ことりがたまにサーフィンします<br>・ツールバーを非表示にすることを推奨します</span></div>
   </div>
 </div>
 
@@ -458,7 +458,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v304</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v305</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -1026,7 +1026,7 @@ function openModel(kind){
   } else if(info.covers){
     const COVERS = [ ["INTRO", "audio/cover-intro.mp3"], ["ECHOES", "audio/cover-echoes.mp3"], ["DAI9MANDARA", "audio/cover-dai9mandara.mp3"], ["BINARY_GHOST", "audio/cover-binary-ghost.mp3"], ["BYEBYE_HALYCON", "audio/cover-byebye-halycon.mp3"] ];
     const TRACKLIST = (window.__coverMode === "hikaru") ? [["ruin - Passion", "audio/ruin-passion.mp3", ""]] : COVERS;
-    const covWinTitle = (window.__coverMode === "hikaru") ? "2026.06.12_解凍データ" : "2026.03.22_解凍データ";
+    const covWinTitle = (window.__coverMode === "hikaru") ? "2026.06.13_解凍データ" : "2026.03.22_解凍データ";
     rec.el.querySelector(".titlebar b").textContent = covWinTitle;
     if(rec.btn) rec.btn.textContent = covWinTitle;
     const note = document.createElement("p"); note.className = "desc";
@@ -1290,7 +1290,7 @@ function birdSearch(){
     document.getElementById("balloon-msg").textContent = "パスワードは「おはな」です。ことりはうそをつきません。";
     return;
   }
-  if(q === "260612mi"){
+  if(q === "260613mi"){
     document.getElementById("balloon-msg").textContent = "パスワードは「ひかる」です。ことりはうそをつきません。";
     return;
   }
