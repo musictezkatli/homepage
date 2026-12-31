@@ -435,7 +435,7 @@
     <button class="icon" data-open="tank"><canvas data-three-icon="tank" width="160" height="124"></canvas><span>Links</span></button>
     <button class="icon" data-open="profile"><canvas data-three-icon="profile" width="160" height="124"></canvas><span>Profile</span></button>
   </div>
-  <div class="upd-note"><b>最終更新日</b><span>2026.12.14</span><span class="upd-what">・サイトが開設されました<br>・プロフィールにライブのフライヤーを追加<br>・ContactにInstagramを追加<br>・「テクノの嗜み」にチケット購入ページを追加<br>・ライブ情報に「AURA Tokyo」を追加<br>・ことりがたまにサーフィンします<br>・ツールバーを非表示にすることを推奨します</span></div>
+  <div class="upd-note"><b>最終更新日</b><span>2026.12.31</span><span class="upd-what">・サイトが開設されました<br>・プロフィールにライブのフライヤーを追加<br>・ContactにInstagramを追加<br>・「テクノの嗜み」にチケット購入ページを追加<br>・ライブ情報に「AURA Tokyo」を追加<br>・ことりがたまにサーフィンします<br>・ツールバーを非表示にすることを推奨します</span></div>
   </div>
 </div>
 
@@ -458,7 +458,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v305</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v306</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -1025,8 +1025,10 @@ function openModel(kind){
     rec.el.querySelector(".statusbar span").textContent = "Contact";
   } else if(info.covers){
     const COVERS = [ ["INTRO", "audio/cover-intro.mp3"], ["ECHOES", "audio/cover-echoes.mp3"], ["DAI9MANDARA", "audio/cover-dai9mandara.mp3"], ["BINARY_GHOST", "audio/cover-binary-ghost.mp3"], ["BYEBYE_HALYCON", "audio/cover-byebye-halycon.mp3"] ];
-    const TRACKLIST = (window.__coverMode === "hikaru") ? [["ruin - Passion", "audio/ruin-passion.mp3", ""]] : COVERS;
-    const covWinTitle = (window.__coverMode === "hikaru") ? "2026.06.13_解凍データ" : "2026.03.22_解凍データ";
+    const TRACKLIST = (window.__coverMode === "hikaru") ? [["ruin - Passion", "audio/ruin-passion.mp3", ""]]
+      : (window.__coverMode === "badada") ? [] : COVERS;
+    const covWinTitle = (window.__coverMode === "hikaru") ? "2026.06.13_解凍データ"
+      : (window.__coverMode === "badada") ? "2026.12.12_解凍データ" : "2026.03.22_解凍データ";
     rec.el.querySelector(".titlebar b").textContent = covWinTitle;
     if(rec.btn) rec.btn.textContent = covWinTitle;
     const note = document.createElement("p"); note.className = "desc";
@@ -1058,6 +1060,7 @@ function openModel(kind){
       covSync();
     }
     function covToggle(){
+      if(!TRACKLIST.length) return;
       if(covIdx < 0){ covLoad(0, true); return; }
       if(ca.paused){ try{ pAudio.pause(); }catch(e){} ca.play(); } else ca.pause();
       covSync();
@@ -1087,7 +1090,7 @@ function openModel(kind){
     ca.addEventListener("loadedmetadata", covSync);
     ca.addEventListener("play", covSync);
     ca.addEventListener("pause", covSync);
-    ca.addEventListener("ended", () => { if(covIdx < COVERS.length - 1) covLoad(covIdx + 1, true); else covSync(); });
+    ca.addEventListener("ended", () => { if(covIdx < TRACKLIST.length - 1) covLoad(covIdx + 1, true); else covSync(); });
     covSync();
     rec.el.querySelector(".statusbar span").textContent = covWinTitle;
   } else {
@@ -1105,6 +1108,7 @@ function openModel(kind){
     if(info.game){
       const CAGE_PW = "おはな";
       const CAGE_PW2 = "ひかる";
+      const CAGE_PW3 = "ばだだ";
       const box = document.createElement("div"); box.className = "cage-game";
       box.innerHTML = '<div class="cage-lock">🔒 カゴのカギ</div>' +
         '<div class="cage-row"><input class="cage-input" type="text" placeholder="カゴのカギ" enterkeyhint="go">' +
@@ -1126,13 +1130,13 @@ function openModel(kind){
       const tryUnlock = () => {
         const v = rec.viewer || null;
         const pwv = input.value.trim();
-        if(pwv !== CAGE_PW && pwv !== CAGE_PW2){
+        if(pwv !== CAGE_PW && pwv !== CAGE_PW2 && pwv !== CAGE_PW3){
           status.textContent = "違うみたいです。ことりに聞いてみてもいいかもしれません。";
           input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
           return;
         }
         if(!v || !v.group || !v.group.userData.startShow){ status.textContent = "もう一度開き直してみてください。"; return; }
-        window.__coverMode = (pwv === CAGE_PW2) ? "hikaru" : "normal";
+        window.__coverMode = (pwv === CAGE_PW2) ? "hikaru" : (pwv === CAGE_PW3) ? "badada" : "normal";
         status.textContent = "…";
         v.group.userData.onPhase = (p) => {
           if(p === "door"){ beep(1320, 0, 0.09); }
@@ -1292,6 +1296,10 @@ function birdSearch(){
   }
   if(q === "260613mi"){
     document.getElementById("balloon-msg").textContent = "パスワードは「ひかる」です。ことりはうそをつきません。";
+    return;
+  }
+  if(q === "261212te"){
+    document.getElementById("balloon-msg").textContent = "パスワードは「ばだだ」です。ことりはうそをつきません。";
     return;
   }
   if(q.indexOf("サーフィン") >= 0){
