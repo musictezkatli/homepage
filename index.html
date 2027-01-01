@@ -244,7 +244,7 @@
   .balloon .b-go{ flex:none; font-family:inherit; font-size:12px; padding:5px 10px; cursor:pointer; background:#d6d3ce;
     border:1px solid #7a766e; box-shadow:inset 1px 1px #fff, inset -1px -1px #808080; }
   .balloon .b-go:active{ box-shadow:inset -1px -1px #fff, inset 1px 1px #808080; }
-  .balloon .b-msg{ margin:7px 0 0; font-size:11.5px; color:#555; min-height:1.2em; }
+  .balloon .b-msg{ margin:7px 0 0; font-size:11.5px; color:#555; min-height:1.2em; white-space:pre-line; }
   .balloon .b-close{ position:absolute; top:4px; right:8px; background:none; border:none; font-size:12px; color:#777; cursor:pointer; padding:2px; }
   .balloon.hidden{ display:none; }
 
@@ -458,7 +458,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v307</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v308</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -728,7 +728,7 @@ function openImage(kind, title, src){
   body.querySelector("img").src = src;
   rec.el.querySelector(".statusbar span").textContent = title;
 }
-const NEWS_MSG = { "サイト開設": "開設しました。ここに気が付いた方は、ことりに「260322ka」と言ってみてください。" };
+const NEWS_MSG = { "サイト開設": "開設しました。ここに気が付いた方は、Birdcageに「22516」と入れてみてください。" };
 function openMsg(kind, title, msg){
   if(open.has(kind)){ restoreWin(kind); return; }
   const rec = baseWin(kind, title);
@@ -1024,11 +1024,12 @@ function openModel(kind){
     side.appendChild(wrap);
     rec.el.querySelector(".statusbar span").textContent = "Contact";
   } else if(info.covers){
-    const COVERS = [ ["INTRO", "audio/cover-intro.mp3"], ["ECHOES", "audio/cover-echoes.mp3"], ["DAI9MANDARA", "audio/cover-dai9mandara.mp3"], ["BINARY_GHOST", "audio/cover-binary-ghost.mp3"], ["BYEBYE_HALYCON", "audio/cover-byebye-halycon.mp3"] ];
-    const TRACKLIST = (window.__coverMode === "hikaru") ? [["ruin - Passion", "audio/ruin-passion.mp3", ""]]
-      : (window.__coverMode === "badada") ? [["BA DA DHA - kuchiguseto", "audio/ba-da-dha-kuchiguseto.mp3", ""]] : COVERS;
-    const covWinTitle = (window.__coverMode === "hikaru") ? "2026.06.13_解凍データ"
-      : (window.__coverMode === "badada") ? "2026.12.12_解凍データ" : "2026.03.22_解凍データ";
+    const FOLDERS = [
+      { id:"260322", face:"normal", tracks:[ ["INTRO", "audio/cover-intro.mp3"], ["ECHOES", "audio/cover-echoes.mp3"], ["DAI9MANDARA", "audio/cover-dai9mandara.mp3"], ["BINARY_GHOST", "audio/cover-binary-ghost.mp3"], ["BYEBYE_HALYCON", "audio/cover-byebye-halycon.mp3"] ] },
+      { id:"260613", face:"hikaru", tracks:[ ["ruin - Passion", "audio/ruin-passion.mp3", ""] ] },
+      { id:"261212", face:"badada", tracks:[ ["BA DA DHA - kuchiguseto", "audio/ba-da-dha-kuchiguseto.mp3", ""] ] }
+    ];
+    const covWinTitle = "解凍データ";
     rec.el.querySelector(".titlebar b").textContent = covWinTitle;
     if(rec.btn) rec.btn.textContent = covWinTitle;
     const note = document.createElement("p"); note.className = "desc";
@@ -1041,41 +1042,68 @@ function openModel(kind){
     side.appendChild(bar);
     side.appendChild(list);
     const ca = new Audio(); ca.preload = "metadata"; window.__coverAudio = ca;
-    let covIdx = -1; const covRows = [];
+    let viewFolder = -1, covFolder = -1, covIdx = -1, covRows = [];
     const covPlayBtn = bar.querySelector(".cov-play"), covTitle = bar.querySelector(".cov-title"),
           covTime = bar.querySelector(".cov-time"), covSeek = bar.querySelector(".cov-seek"), covFill = bar.querySelector(".cov-fill");
     function covSync(){
       const playing = !ca.paused && covIdx >= 0;
       covPlayBtn.textContent = playing ? "⏸" : "▶";
-      covTitle.textContent = covIdx >= 0 ? TRACKLIST[covIdx][0] : "―";
+      covTitle.textContent = covIdx >= 0 ? FOLDERS[covFolder].tracks[covIdx][0] : "―";
       covTime.textContent = fmtT(ca.currentTime) + " / " + fmtT(ca.duration);
       const pc = (ca.duration && isFinite(ca.duration)) ? (ca.currentTime / ca.duration * 100) : 0;
       covFill.style.width = pc + "%";
-      covRows.forEach((r, i) => { r.classList.toggle("on", i === covIdx); r.querySelector(".rel-go").textContent = (i === covIdx && playing) ? "⏸" : "▶"; });
+      covRows.forEach((r, i) => { const on = (viewFolder === covFolder && i === covIdx);
+        r.classList.toggle("on", on); r.querySelector(".rel-go").textContent = (on && playing) ? "⏸" : "▶"; });
     }
-    function covLoad(i, autoplay){
-      covIdx = i;
-      ca.src = TRACKLIST[i][1];
+    function covLoad(f, i, autoplay){
+      covFolder = f; covIdx = i;
+      ca.src = FOLDERS[f].tracks[i][1];
       if(autoplay){ try{ pAudio.pause(); }catch(e){} ca.play(); }
       covSync();
     }
     function covToggle(){
-      if(!TRACKLIST.length) return;
-      if(covIdx < 0){ covLoad(0, true); return; }
+      if(covIdx < 0){ if(viewFolder >= 0) covLoad(viewFolder, 0, true); return; }
       if(ca.paused){ try{ pAudio.pause(); }catch(e){} ca.play(); } else ca.pause();
       covSync();
     }
     window.__stopCoverAudio = () => { if(!ca.paused) ca.pause(); covSync(); };
-    TRACKLIST.forEach((c, i) => {
-      const d = document.createElement("div"); d.className = "rel-item cover-row";
-      d.innerHTML = '<span class="rel-main"><b></b><small></small></span><a class="cov-dl" title="ダウンロード">⬇</a><span class="rel-go">▶</span>';
-      d.querySelector("b").textContent = c[0];
-      d.querySelector("small").textContent = c[2] || "";
-      const dl = d.querySelector(".cov-dl"); dl.href = c[1]; dl.setAttribute("download", "");
-      dl.addEventListener("click", e => e.stopPropagation());
-      d.addEventListener("click", () => { if(i === covIdx) covToggle(); else covLoad(i, true); });
-      list.appendChild(d); covRows.push(d);
-    });
+    function setFace(face){
+      try{ const v = rec.viewer; if(v && v.group && v.group.userData.setFace) v.group.userData.setFace(face); }catch(e){}
+    }
+    function showFolders(){
+      viewFolder = -1; list.innerHTML = ""; covRows = [];
+      FOLDERS.forEach((fd, fi) => {
+        const d = document.createElement("div"); d.className = "rel-item cover-row";
+        d.innerHTML = '<span>📁</span><span class="rel-main"><b></b><small></small></span><span class="rel-go">▶</span>';
+        d.querySelector("b").textContent = fd.id;
+        d.querySelector("small").textContent = fd.tracks.length + "曲";
+        d.addEventListener("click", () => showFolder(fi));
+        list.appendChild(d);
+      });
+      covSync();
+    }
+    function showFolder(fi){
+      viewFolder = fi;
+      const fd = FOLDERS[fi];
+      setFace(fd.face);
+      list.innerHTML = ""; covRows = [];
+      const back = document.createElement("div"); back.className = "rel-item cover-row";
+      back.innerHTML = '<span class="rel-main"><b>← フォルダ一覧</b><small></small></span>';
+      back.querySelector("small").textContent = fd.id;
+      back.addEventListener("click", showFolders);
+      list.appendChild(back);
+      fd.tracks.forEach((c, i) => {
+        const d = document.createElement("div"); d.className = "rel-item cover-row";
+        d.innerHTML = '<span class="rel-main"><b></b><small></small></span><a class="cov-dl" title="ダウンロード">⬇</a><span class="rel-go">▶</span>';
+        d.querySelector("b").textContent = c[0];
+        d.querySelector("small").textContent = c[2] || "";
+        const dl = d.querySelector(".cov-dl"); dl.href = c[1]; dl.setAttribute("download", "");
+        dl.addEventListener("click", e => e.stopPropagation());
+        d.addEventListener("click", () => { if(fi === covFolder && i === covIdx) covToggle(); else covLoad(fi, i, true); });
+        list.appendChild(d); covRows.push(d);
+      });
+      covSync();
+    }
     covPlayBtn.addEventListener("click", covToggle);
     let covSeeking = false;
     const covSeekTo = e => {
@@ -1090,8 +1118,11 @@ function openModel(kind){
     ca.addEventListener("loadedmetadata", covSync);
     ca.addEventListener("play", covSync);
     ca.addEventListener("pause", covSync);
-    ca.addEventListener("ended", () => { if(covIdx < TRACKLIST.length - 1) covLoad(covIdx + 1, true); else covSync(); });
-    covSync();
+    ca.addEventListener("ended", () => {
+      if(covFolder >= 0 && covIdx < FOLDERS[covFolder].tracks.length - 1) covLoad(covFolder, covIdx + 1, true);
+      else covSync();
+    });
+    showFolders();
     rec.el.querySelector(".statusbar span").textContent = covWinTitle;
   } else {
     const filesEl = body.querySelector(".files");
@@ -1106,9 +1137,7 @@ function openModel(kind){
     });
     rec.el.querySelector(".statusbar span").textContent = info.files.length + " 個のアイテム";
     if(info.game){
-      const CAGE_PW = "おはな";
-      const CAGE_PW2 = "ひかる";
-      const CAGE_PW3 = "ばだだ";
+      const CAGE_PW = "22516";
       const box = document.createElement("div"); box.className = "cage-game";
       box.innerHTML = '<div class="cage-lock">🔒 カゴのカギ</div>' +
         '<div class="cage-row"><input class="cage-input" type="text" placeholder="カゴのカギ" enterkeyhint="go">' +
@@ -1130,13 +1159,13 @@ function openModel(kind){
       const tryUnlock = () => {
         const v = rec.viewer || null;
         const pwv = input.value.trim();
-        if(pwv !== CAGE_PW && pwv !== CAGE_PW2 && pwv !== CAGE_PW3){
+        if(pwv !== CAGE_PW){
           status.textContent = "違うみたいです。ことりに聞いてみてもいいかもしれません。";
           input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
           return;
         }
         if(!v || !v.group || !v.group.userData.startShow){ status.textContent = "もう一度開き直してみてください。"; return; }
-        window.__coverMode = (pwv === CAGE_PW2) ? "hikaru" : (pwv === CAGE_PW3) ? "badada" : "normal";
+        window.__coverMode = "badada";
         status.textContent = "…";
         v.group.userData.onPhase = (p) => {
           if(p === "door"){ beep(1320, 0, 0.09); }
@@ -1290,16 +1319,8 @@ function birdSearch(){
     document.getElementById("balloon-msg").textContent = "そんなこと、いわないでください。";
     return;
   }
-  if(q === "260322ka"){
-    document.getElementById("balloon-msg").textContent = "パスワードは「おはな」です。ことりはうそをつきません。";
-    return;
-  }
-  if(q === "260613mi"){
-    document.getElementById("balloon-msg").textContent = "パスワードは「ひかる」です。ことりはうそをつきません。";
-    return;
-  }
-  if(q === "261212te"){
-    document.getElementById("balloon-msg").textContent = "パスワードは「ばだだ」です。ことりはうそをつきません。";
+  if(q === "22516"){
+    document.getElementById("balloon-msg").textContent = "らいぶをするたび、きょくがふえるね";
     return;
   }
   if(q.indexOf("サーフィン") >= 0){
@@ -1329,8 +1350,8 @@ function birdSearch(){
     document.getElementById("balloon-msg").textContent = "やりますよ。ことりなので。";
     return;
   }
-  if(q.indexOf("パスワード") >= 0){
-    document.getElementById("balloon-msg").textContent = "なんかライブのひにちと かんけいがあるきがしてきたな～。";
+  if(q.indexOf("鍵") >= 0 || q.indexOf("合言葉") >= 0 || q.indexOf("パスワード") >= 0){
+    document.getElementById("balloon-msg").textContent = "かぎは22516だよ\nせきゅりてぃが かいむ";
     return;
   }
   const pool = ["わかりません。ことりなので。", "ピー！！！", "ﾁｭﾝﾁｭﾝ（ことりは、最もことりらしい声で鳴いています）", "わからなくたって いいじゃない", "かのうせいは ありますね", "いいおんがくですね。", "いいてんきだな。", "ちょっと ハイがつよくないですか？", "めまぐるしい よのなかだ。", "かごはちょっと せまいんです。", "いるかは しいたげられがち。", "やきとりとかいう おそろしいことば。", "なんでもきいてね。きくだけだけど。", "はねがだるいのでとびません。きょうはね。", "とりのようにまい、とりのようにさす。", "だれもが ころがるいし さ。とびっきりまるいいし。", "ﾎｹｷｮ"];
@@ -2130,11 +2151,17 @@ function buildCoverCD(){
   const clearM = std(0xe9e4da, { roughness:.35, metalness:.1 });
   const holeM = std(0xf4f6f8, { roughness:.5 });
   disc.add(mesh(cyl(.62, .62, .035, 48), silver, 0, .0175, 0));
-  const tex = new THREE.TextureLoader().load(window.__coverMode === "hikaru" ? COVER_FACE2_DATA
-    : window.__coverMode === "badada" ? COVER_FACE3_DATA : COVER_FACE_DATA);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const faceTex = {
+    normal: new THREE.TextureLoader().load(COVER_FACE_DATA),
+    hikaru: new THREE.TextureLoader().load(COVER_FACE2_DATA),
+    badada: new THREE.TextureLoader().load(COVER_FACE3_DATA)
+  };
+  Object.values(faceTex).forEach(t => { t.colorSpace = THREE.SRGBColorSpace; });
   const face = new THREE.Mesh(new THREE.CircleGeometry(.615, 48),
-    new THREE.MeshStandardMaterial({ map: tex, roughness:.38, metalness:.12 }));
+    new THREE.MeshStandardMaterial({ map: faceTex[window.__coverMode] || faceTex.badada, roughness:.38, metalness:.12 }));
+  g.userData.setFace = (mode) => {
+    if(faceTex[mode]){ face.material.map = faceTex[mode]; face.material.needsUpdate = true; }
+  };
   face.rotation.x = Math.PI / 2; face.position.y = -.0365; disc.add(face);
   const back = new THREE.Mesh(new THREE.CircleGeometry(.615, 48), silver);
   back.rotation.x = -Math.PI / 2; back.position.y = .0365; disc.add(back);
