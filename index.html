@@ -174,6 +174,7 @@
   .cover-panel{ margin-top:10px; }
   .cover-head{ font-size:12.5px; font-weight:700; margin-bottom:6px; }
   .cover-row{ cursor:pointer; }
+  .cov-right{ display:none; }
   .cov-folders{ position:absolute; left:50%; top:54%; transform:translate(-50%,-50%);
     display:flex; gap:6px; }
   .cov-folder{ width:92px; padding:4px 2px 5px; background:none; border:1px dotted transparent;
@@ -373,6 +374,21 @@
     .win[data-kind="wave"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="profile"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="covertracks"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
+    .win[data-kind="covercd"]{ width:min(1140px, calc(100vw - 28px)); }
+    .win[data-kind="covercd"] .winbody{ height:min(640px, calc(100vh - 140px)); }
+    .win[data-kind="covercd"] .winbody.layered{ display:flex; }
+    .win[data-kind="covercd"] .winbody.layered .stage{ position:relative; inset:auto; flex:1 1 50%; }
+    .cov-right{ display:block; flex:1 1 50%; position:relative;
+      border-left:1px solid #a8c8dc;
+      background:radial-gradient(ellipse at 50% 42%, #f4fbff 0%, #d8eefb 62%, #bcdcf2 100%); }
+    .cov-right .stage{ position:absolute; inset:0; padding:0; }
+    .cov-right .stage canvas{ width:100%; height:100%; display:block; cursor:grab; }
+    .cov-right .side{ position:absolute; inset:12px; z-index:1; padding:12px 14px 10px;
+      background:rgba(255,255,255,.66);
+      box-shadow:inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+      display:flex; flex-direction:column; overflow:hidden; }
+    .cov-right .cov-player{ flex:none; }
+    .cov-right .rel-list{ flex:1; overflow-y:auto; overscroll-behavior:contain; min-height:0; }
     .icons{ grid-template-columns:repeat(3, 138px); }
   }
   @media (max-width:760px){
@@ -479,7 +495,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v312</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v313</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -770,23 +786,14 @@ const COVER_FOLDERS = [
   { id:"260613", tracks:[ ["ruin - Passion", "audio/ruin-passion.mp3", ""] ] },
   { id:"261212", tracks:[ ["BA DA DHA - kuchiguseto", "audio/ba-da-dha-kuchiguseto.mp3", ""] ] }
 ];
-function openCoverTracks(fi){
-  if(open.has("covertracks")) closeWin("covertracks");
+function buildTrackPanel(side, fi){
   const fd = COVER_FOLDERS[fi];
-  window.__coverFolderOpen = fi;
-  const rec = baseWin("covertracks", fd.id);
-  const body = rec.el.querySelector(".body-in");
-  body.innerHTML = '<div class="winbody layered"><div class="stage"><canvas data-three="foldercdspin' + fi + '"></canvas></div>' +
-    '<div class="side"><div class="cov-player">' +
+  side.innerHTML = '<div class="cov-player">' +
     '<div class="cov-row1"><button class="cov-play" type="button">▶</button><span class="cov-title">―</span><span class="cov-time">0:00 / 0:00</span></div>' +
     '<div class="cov-seek"><div class="cov-fill"></div></div></div>' +
-    '<div class="rel-list"></div></div></div>';
-  const cv = body.querySelector(".stage canvas");
-  requestAnimationFrame(() => {
-    if(window.makeModelViewer) rec.viewer = window.makeModelViewer(cv, { drag: true });
-  });
-  const bar = body.querySelector(".cov-player");
-  const list = body.querySelector(".rel-list");
+    '<div class="rel-list"></div>';
+  const bar = side.querySelector(".cov-player");
+  const list = side.querySelector(".rel-list");
   const ca = new Audio(); ca.preload = "metadata"; window.__coverAudio = ca;
   let covIdx = -1; const covRows = [];
   const covPlayBtn = bar.querySelector(".cov-play"), covTitle = bar.querySelector(".cov-title"),
@@ -842,6 +849,20 @@ function openCoverTracks(fi){
     else covSync();
   });
   covSync();
+}
+function openCoverTracks(fi){
+  if(open.has("covertracks")) closeWin("covertracks");
+  const fd = COVER_FOLDERS[fi];
+  window.__coverFolderOpen = fi;
+  const rec = baseWin("covertracks", fd.id);
+  const body = rec.el.querySelector(".body-in");
+  body.innerHTML = '<div class="winbody layered"><div class="stage"><canvas data-three="foldercdspin' + fi + '"></canvas></div>' +
+    '<div class="side"></div></div>';
+  const cv = body.querySelector(".stage canvas");
+  requestAnimationFrame(() => {
+    if(window.makeModelViewer) rec.viewer = window.makeModelViewer(cv, { drag: true });
+  });
+  buildTrackPanel(body.querySelector(".side"), fi);
   rec.el.querySelector(".statusbar span").textContent = fd.id + " / " + fd.tracks.length + "曲";
 }
 const LIVE_DETAILS = {
@@ -1136,6 +1157,28 @@ function openModel(kind){
     /* folders sit on top of the big CD in the stage: small CD + date.
        Clicking one opens its tracks in a separate window. */
     const stage = rec.el.querySelector(".stage");
+    /* PC: the track window is joined to the right half of this window.
+       Mobile keeps the separate window. */
+    const covRight = document.createElement("div"); covRight.className = "cov-right";
+    rec.el.querySelector(".winbody").appendChild(covRight);
+    let covRightViewer = null, covRightFolder = -1;
+    function showRightFolder(fi){
+      if(window.__stopCoverAudio) window.__stopCoverAudio();
+      if(covRightViewer){ covRightViewer.destroy(); covRightViewer = null; }
+      covRightFolder = fi;
+      if(fi < 0){ covRight.innerHTML = ""; return; }
+      covRight.innerHTML = '<div class="stage"><canvas data-three="foldercdspin' + fi + '"></canvas></div>' +
+        '<div class="side"></div>';
+      const cv = covRight.querySelector(".stage canvas");
+      requestAnimationFrame(() => {
+        if(window.makeModelViewer){
+          covRightViewer = window.makeModelViewer(cv, { drag: true });
+          /* CD about the same size as the microwave */
+          if(covRightViewer){ covRightViewer.group.scale.setScalar(0.52); rec.viewers.push(covRightViewer); }
+        }
+      });
+      buildTrackPanel(covRight.querySelector(".side"), fi);
+    }
     const folderBar = document.createElement("div"); folderBar.className = "cov-folders";
     const covFolderBtns = [];
     rec.viewers = [];
@@ -1144,6 +1187,16 @@ function openModel(kind){
       b.innerHTML = '<canvas data-three="foldercd' + fi + '" width="144" height="144"></canvas><b></b>';
       b.querySelector("b").textContent = fd.id;
       b.addEventListener("click", () => {
+        if(innerWidth > 760){
+          if(covRightFolder === fi){
+            covFolderBtns.forEach(x => x.classList.remove("on"));
+            showRightFolder(-1);
+            return;
+          }
+          covFolderBtns.forEach((x, xi) => x.classList.toggle("on", xi === fi));
+          showRightFolder(fi);
+          return;
+        }
         if(window.__coverFolderOpen === fi && open.has("covertracks")){ closeWin("covertracks"); return; }
         covFolderBtns.forEach((x, xi) => x.classList.toggle("on", xi === fi));
         openCoverTracks(fi);
