@@ -90,10 +90,12 @@
     background:radial-gradient(ellipse at 50% 42%, #f4fbff 0%, #d8eefb 62%, #bcdcf2 100%);
     box-shadow:inset 0 0 0 1px #a8c8dc; }
   .side{ flex:1; padding:12px 14px 10px 8px; min-width:0; }
-  .win[data-kind="covercd"] .side{ display:flex; flex-direction:column; overflow:hidden; min-height:0; }
-  .win[data-kind="covercd"] .side .desc{ flex:none; margin:0 0 4px; line-height:1.5; }
-  .win[data-kind="covercd"] .cov-player{ flex:none; }
-  .win[data-kind="covercd"] .rel-list{ flex:1; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; min-height:0; }
+  .win[data-kind="covercd"] .winbody.layered{ overflow:hidden; }
+  .win[data-kind="covercd"] .winbody.layered .side{ position:absolute; left:12px; top:12px; margin:0; padding:6px 10px; }
+  .win[data-kind="covercd"] .side .desc{ margin:0; line-height:1.5; }
+  .cov-tracks{ padding:12px 14px 10px; display:flex; flex-direction:column; max-height:calc(100dvh - 190px); }
+  .cov-tracks .cov-player{ flex:none; }
+  .cov-tracks .rel-list{ overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; min-height:0; }
   .side h3{ margin:0 0 6px; font-size:16px; color:#000080; }
   .side .desc{ margin:0 0 12px; font-size:12.5px; line-height:1.75; color:#333; white-space:pre-line; }
   .winbody.layered{ position:relative; display:block; min-height:308px; }
@@ -169,8 +171,7 @@
   .cover-panel{ margin-top:10px; }
   .cover-head{ font-size:12.5px; font-weight:700; margin-bottom:6px; }
   .cover-row{ cursor:pointer; }
-  .win[data-kind="covercd"] .stage{ position:relative; }
-  .cov-folders{ position:absolute; left:50%; top:45%; transform:translate(-50%,-50%);
+  .cov-folders{ position:absolute; left:50%; top:54%; transform:translate(-50%,-50%);
     display:flex; gap:6px; }
   .cov-folder{ width:76px; padding:4px 2px 5px; background:none; border:1px dotted transparent;
     cursor:pointer; text-align:center; }
@@ -363,7 +364,7 @@
     .win{ width:570px; max-height:calc(100vh - 56px); max-height:calc(100dvh - 56px); }
     .stage canvas{ height:252px; }
     .winbody.layered{ min-height:392px; }
-    .win[data-kind="covercd"] .winbody{ height:max(230px, min(360px, calc(100dvh - 427px))); }
+    .win[data-kind="covercd"] .winbody{ height:min(520px, calc(100vh - 170px)); }
     .live-list{ max-height:210px; }
     .win[data-kind="sign"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="wave"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
@@ -408,6 +409,8 @@
     .win[data-kind="wave"] .winbody.layered,
     .win[data-kind="profile"] .winbody.layered{ height:calc(100dvh - 240px); min-height:300px; }
     .win[data-kind="covercd"] .winbody{ height:calc(100dvh - 215px); min-height:280px; }
+    .cov-folder{ width:92px; }
+    .win[data-kind="covercd"] .cov-folder canvas{ width:84px; height:84px; }
     input[type="text"]{ font-size:16px; }
     .balloon input, .cage-input{ font-size:16px; }
     .live-list{ max-height:150px; }
@@ -471,7 +474,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v309</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v310</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -649,14 +652,20 @@ function focusWin(kind){
   document.querySelectorAll(".task").forEach(t => t.classList.toggle("on", t.dataset.kind === kind));
 }
 function syncCoverBird(){
-  const r = open.get("covercd");
-  document.body.classList.toggle("cover-open", !!r && r.el.style.display !== "none");
+  const r = open.get("covercd"), r2 = open.get("covertracks");
+  document.body.classList.toggle("cover-open",
+    (!!r && r.el.style.display !== "none") || (!!r2 && r2.el.style.display !== "none"));
 }
 function closeWin(kind){
   const rec = open.get(kind); if(!rec) return;
   if(rec.viewer) rec.viewer.destroy();
   if(rec.viewers) rec.viewers.forEach(v => v.destroy());
-  if(kind === "covercd" && window.__stopCoverAudio) window.__stopCoverAudio();
+  if((kind === "covercd" || kind === "covertracks") && window.__stopCoverAudio) window.__stopCoverAudio();
+  if(kind === "covercd" && open.has("covertracks")) closeWin("covertracks");
+  if(kind === "covertracks"){
+    window.__coverFolderOpen = -1;
+    document.querySelectorAll(".cov-folder.on").forEach(b => b.classList.remove("on"));
+  }
   rec.el.remove(); rec.btn.remove(); open.delete(kind);
   syncCoverBird();
 }
@@ -750,6 +759,81 @@ function openMsg(kind, title, msg){
   body.innerHTML = '<div class="msgview"></div>';
   body.querySelector(".msgview").textContent = msg;
   rec.el.querySelector(".statusbar span").textContent = title;
+}
+const COVER_FOLDERS = [
+  { id:"260322", tracks:[ ["INTRO", "audio/cover-intro.mp3"], ["ECHOES", "audio/cover-echoes.mp3"], ["DAI9MANDARA", "audio/cover-dai9mandara.mp3"], ["BINARY_GHOST", "audio/cover-binary-ghost.mp3"], ["BYEBYE_HALYCON", "audio/cover-byebye-halycon.mp3"] ] },
+  { id:"260613", tracks:[ ["ruin - Passion", "audio/ruin-passion.mp3", ""] ] },
+  { id:"261212", tracks:[ ["BA DA DHA - kuchiguseto", "audio/ba-da-dha-kuchiguseto.mp3", ""] ] }
+];
+function openCoverTracks(fi){
+  if(open.has("covertracks")) closeWin("covertracks");
+  const fd = COVER_FOLDERS[fi];
+  window.__coverFolderOpen = fi;
+  const rec = baseWin("covertracks", fd.id);
+  rec.el.style.width = "min(430px, calc(100vw - 28px))";
+  const body = rec.el.querySelector(".body-in");
+  body.innerHTML = '<div class="cov-tracks"><div class="cov-player">' +
+    '<div class="cov-row1"><button class="cov-play" type="button">▶</button><span class="cov-title">―</span><span class="cov-time">0:00 / 0:00</span></div>' +
+    '<div class="cov-seek"><div class="cov-fill"></div></div></div>' +
+    '<div class="rel-list"></div></div>';
+  const bar = body.querySelector(".cov-player");
+  const list = body.querySelector(".rel-list");
+  const ca = new Audio(); ca.preload = "metadata"; window.__coverAudio = ca;
+  let covIdx = -1; const covRows = [];
+  const covPlayBtn = bar.querySelector(".cov-play"), covTitle = bar.querySelector(".cov-title"),
+        covTime = bar.querySelector(".cov-time"), covSeek = bar.querySelector(".cov-seek"), covFill = bar.querySelector(".cov-fill");
+  function covSync(){
+    const playing = !ca.paused && covIdx >= 0;
+    covPlayBtn.textContent = playing ? "⏸" : "▶";
+    covTitle.textContent = covIdx >= 0 ? fd.tracks[covIdx][0] : "―";
+    covTime.textContent = fmtT(ca.currentTime) + " / " + fmtT(ca.duration);
+    const pc = (ca.duration && isFinite(ca.duration)) ? (ca.currentTime / ca.duration * 100) : 0;
+    covFill.style.width = pc + "%";
+    covRows.forEach((r, i) => { const on = (i === covIdx);
+      r.classList.toggle("on", on); r.querySelector(".rel-go").textContent = (on && playing) ? "⏸" : "▶"; });
+  }
+  function covLoad(i, autoplay){
+    covIdx = i;
+    ca.src = fd.tracks[i][1];
+    if(autoplay){ try{ pAudio.pause(); }catch(e){} ca.play(); }
+    covSync();
+  }
+  function covToggle(){
+    if(covIdx < 0){ covLoad(0, true); return; }
+    if(ca.paused){ try{ pAudio.pause(); }catch(e){} ca.play(); } else ca.pause();
+    covSync();
+  }
+  window.__stopCoverAudio = () => { if(!ca.paused) ca.pause(); covSync(); };
+  fd.tracks.forEach((c, i) => {
+    const d = document.createElement("div"); d.className = "rel-item cover-row";
+    d.innerHTML = '<span class="rel-main"><b></b><small></small></span><a class="cov-dl" title="ダウンロード">⬇</a><span class="rel-go">▶</span>';
+    d.querySelector("b").textContent = c[0];
+    d.querySelector("small").textContent = c[2] || "";
+    const dl = d.querySelector(".cov-dl"); dl.href = c[1]; dl.setAttribute("download", "");
+    dl.addEventListener("click", e => e.stopPropagation());
+    d.addEventListener("click", () => { if(i === covIdx) covToggle(); else covLoad(i, true); });
+    list.appendChild(d); covRows.push(d);
+  });
+  covPlayBtn.addEventListener("click", covToggle);
+  let covSeeking = false;
+  const covSeekTo = e => {
+    const r = covSeek.getBoundingClientRect();
+    const pp = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    if(ca.duration && isFinite(ca.duration)){ ca.currentTime = pp * ca.duration; covSync(); }
+  };
+  covSeek.addEventListener("pointerdown", e => { covSeeking = true; try{ covSeek.setPointerCapture(e.pointerId); }catch(err){} covSeekTo(e); });
+  covSeek.addEventListener("pointermove", e => { if(covSeeking) covSeekTo(e); });
+  covSeek.addEventListener("pointerup", () => { covSeeking = false; });
+  ca.addEventListener("timeupdate", covSync);
+  ca.addEventListener("loadedmetadata", covSync);
+  ca.addEventListener("play", covSync);
+  ca.addEventListener("pause", covSync);
+  ca.addEventListener("ended", () => {
+    if(covIdx < fd.tracks.length - 1) covLoad(covIdx + 1, true);
+    else covSync();
+  });
+  covSync();
+  rec.el.querySelector(".statusbar span").textContent = fd.id + " / " + fd.tracks.length + "曲";
 }
 const LIVE_DETAILS = {
   tekuno: { img:"tekuno", title:"テクノの嗜み", event:"dfer vol.102", ticket:"https://tiget.net/events/537525", ticketLabel:"チケットを予約する（TIGET）",
@@ -882,7 +966,7 @@ function openModel(kind){
     '<div class="winbody"><div class="stage"><canvas data-three="' + kind + '"></canvas>' +
     '</div>' +
     '<div class="side"><h3></h3><p class="desc"></p><div class="files"></div></div></div>';
-  if(["sign","wave","room","coffee","tank","profile"].includes(kind)) body.querySelector(".winbody").classList.add("layered");
+  if(["sign","wave","room","coffee","tank","profile","covercd"].includes(kind)) body.querySelector(".winbody").classList.add("layered");
   body.querySelector("h3").textContent = info.name;
   if(kind === "covercd" || kind === "cage") body.querySelector("h3").remove();
   const dEl = body.querySelector(".desc"); if(info.desc){ dEl.textContent = info.desc; } else { dEl.remove(); }
@@ -1037,61 +1121,25 @@ function openModel(kind){
     side.appendChild(wrap);
     rec.el.querySelector(".statusbar span").textContent = "Contact";
   } else if(info.covers){
-    const FOLDERS = [
-      { id:"260322", face:"normal", tracks:[ ["INTRO", "audio/cover-intro.mp3"], ["ECHOES", "audio/cover-echoes.mp3"], ["DAI9MANDARA", "audio/cover-dai9mandara.mp3"], ["BINARY_GHOST", "audio/cover-binary-ghost.mp3"], ["BYEBYE_HALYCON", "audio/cover-byebye-halycon.mp3"] ] },
-      { id:"260613", face:"hikaru", tracks:[ ["ruin - Passion", "audio/ruin-passion.mp3", ""] ] },
-      { id:"261212", face:"badada", tracks:[ ["BA DA DHA - kuchiguseto", "audio/ba-da-dha-kuchiguseto.mp3", ""] ] }
-    ];
-    const covWinTitle = "解凍データ";
-    rec.el.querySelector(".titlebar b").textContent = covWinTitle;
-    if(rec.btn) rec.btn.textContent = covWinTitle;
     const note = document.createElement("p"); note.className = "desc";
     note.textContent = "冷めないうちにお召し上がりください。";
     side.appendChild(note);
-    const list = document.createElement("div"); list.className = "rel-list";
-    const bar = document.createElement("div"); bar.className = "cov-player";
-    bar.innerHTML = '<div class="cov-row1"><button class="cov-play" type="button">▶</button><span class="cov-title">―</span><span class="cov-time">0:00 / 0:00</span></div>' +
-      '<div class="cov-seek"><div class="cov-fill"></div></div>';
-    side.appendChild(bar);
-    side.appendChild(list);
-    const ca = new Audio(); ca.preload = "metadata"; window.__coverAudio = ca;
-    let viewFolder = -1, covFolder = -1, covIdx = -1, covRows = [];
-    const covPlayBtn = bar.querySelector(".cov-play"), covTitle = bar.querySelector(".cov-title"),
-          covTime = bar.querySelector(".cov-time"), covSeek = bar.querySelector(".cov-seek"), covFill = bar.querySelector(".cov-fill");
-    function covSync(){
-      bar.style.display = (viewFolder >= 0 || covIdx >= 0) ? "" : "none";
-      const playing = !ca.paused && covIdx >= 0;
-      covPlayBtn.textContent = playing ? "⏸" : "▶";
-      covTitle.textContent = covIdx >= 0 ? FOLDERS[covFolder].tracks[covIdx][0] : "―";
-      covTime.textContent = fmtT(ca.currentTime) + " / " + fmtT(ca.duration);
-      const pc = (ca.duration && isFinite(ca.duration)) ? (ca.currentTime / ca.duration * 100) : 0;
-      covFill.style.width = pc + "%";
-      covRows.forEach((r, i) => { const on = (viewFolder === covFolder && i === covIdx);
-        r.classList.toggle("on", on); r.querySelector(".rel-go").textContent = (on && playing) ? "⏸" : "▶"; });
-    }
-    function covLoad(f, i, autoplay){
-      covFolder = f; covIdx = i;
-      ca.src = FOLDERS[f].tracks[i][1];
-      if(autoplay){ try{ pAudio.pause(); }catch(e){} ca.play(); }
-      covSync();
-    }
-    function covToggle(){
-      if(covIdx < 0){ if(viewFolder >= 0) covLoad(viewFolder, 0, true); return; }
-      if(ca.paused){ try{ pAudio.pause(); }catch(e){} ca.play(); } else ca.pause();
-      covSync();
-    }
-    window.__stopCoverAudio = () => { if(!ca.paused) ca.pause(); covSync(); };
-    /* folders sit on top of the big CD in the stage: small CD + date */
+    /* folders sit on top of the big CD in the stage: small CD + date.
+       Clicking one opens its tracks in a separate window. */
     const stage = rec.el.querySelector(".stage");
     const folderBar = document.createElement("div"); folderBar.className = "cov-folders";
     const covFolderBtns = [];
     rec.viewers = [];
-    FOLDERS.forEach((fd, fi) => {
+    COVER_FOLDERS.forEach((fd, fi) => {
       const b = document.createElement("button"); b.className = "cov-folder"; b.type = "button";
-      b.innerHTML = '<canvas data-three="foldercd' + fi + '" width="128" height="128"></canvas><b></b><small></small>';
+      b.innerHTML = '<canvas data-three="foldercd' + fi + '" width="144" height="144"></canvas><b></b><small></small>';
       b.querySelector("b").textContent = fd.id;
       b.querySelector("small").textContent = fd.tracks.length + "曲";
-      b.addEventListener("click", () => { if(viewFolder === fi) showFolders(); else showFolder(fi); });
+      b.addEventListener("click", () => {
+        if(window.__coverFolderOpen === fi && open.has("covertracks")){ closeWin("covertracks"); return; }
+        covFolderBtns.forEach((x, xi) => x.classList.toggle("on", xi === fi));
+        openCoverTracks(fi);
+      });
       folderBar.appendChild(b);
       covFolderBtns.push(b);
       const cv = b.querySelector("canvas");
@@ -1103,56 +1151,7 @@ function openModel(kind){
       });
     });
     stage.appendChild(folderBar);
-    function markFolder(){
-      covFolderBtns.forEach((b, i) => b.classList.toggle("on", i === viewFolder));
-    }
-    function showFolders(){
-      viewFolder = -1; list.innerHTML = ""; covRows = [];
-      markFolder();
-      covSync();
-    }
-    function showFolder(fi){
-      viewFolder = fi;
-      const fd = FOLDERS[fi];
-      markFolder();
-      list.innerHTML = ""; covRows = [];
-      const back = document.createElement("div"); back.className = "rel-item cover-row";
-      back.innerHTML = '<span class="rel-main"><b>← フォルダ一覧</b><small></small></span>';
-      back.querySelector("small").textContent = fd.id;
-      back.addEventListener("click", showFolders);
-      list.appendChild(back);
-      fd.tracks.forEach((c, i) => {
-        const d = document.createElement("div"); d.className = "rel-item cover-row";
-        d.innerHTML = '<span class="rel-main"><b></b><small></small></span><a class="cov-dl" title="ダウンロード">⬇</a><span class="rel-go">▶</span>';
-        d.querySelector("b").textContent = c[0];
-        d.querySelector("small").textContent = c[2] || "";
-        const dl = d.querySelector(".cov-dl"); dl.href = c[1]; dl.setAttribute("download", "");
-        dl.addEventListener("click", e => e.stopPropagation());
-        d.addEventListener("click", () => { if(fi === covFolder && i === covIdx) covToggle(); else covLoad(fi, i, true); });
-        list.appendChild(d); covRows.push(d);
-      });
-      covSync();
-    }
-    covPlayBtn.addEventListener("click", covToggle);
-    let covSeeking = false;
-    const covSeekTo = e => {
-      const r = covSeek.getBoundingClientRect();
-      const pp = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      if(ca.duration && isFinite(ca.duration)){ ca.currentTime = pp * ca.duration; covSync(); }
-    };
-    covSeek.addEventListener("pointerdown", e => { covSeeking = true; try{ covSeek.setPointerCapture(e.pointerId); }catch(err){} covSeekTo(e); });
-    covSeek.addEventListener("pointermove", e => { if(covSeeking) covSeekTo(e); });
-    covSeek.addEventListener("pointerup", () => { covSeeking = false; });
-    ca.addEventListener("timeupdate", covSync);
-    ca.addEventListener("loadedmetadata", covSync);
-    ca.addEventListener("play", covSync);
-    ca.addEventListener("pause", covSync);
-    ca.addEventListener("ended", () => {
-      if(covFolder >= 0 && covIdx < FOLDERS[covFolder].tracks.length - 1) covLoad(covFolder, covIdx + 1, true);
-      else covSync();
-    });
-    showFolders();
-    rec.el.querySelector(".statusbar span").textContent = covWinTitle;
+    rec.el.querySelector(".statusbar span").textContent = "解凍データ";
   } else {
     const filesEl = body.querySelector(".files");
     info.files.forEach(f => {
