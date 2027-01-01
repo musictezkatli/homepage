@@ -374,17 +374,17 @@
     .win[data-kind="wave"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="profile"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="covertracks"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
-    .win[data-kind="covercd"]{ width:min(1140px, calc(100vw - 28px)); }
-    .win[data-kind="covercd"] .winbody{ height:min(640px, calc(100vh - 140px)); }
+    .win[data-kind="covercd"]{ width:min(980px, calc(100vw - 28px)); }
+    .win[data-kind="covercd"] .winbody{ height:min(560px, calc(100vh - 140px)); }
     .win[data-kind="covercd"] .winbody.layered{ display:flex; }
-    .win[data-kind="covercd"] .winbody.layered .stage{ position:relative; inset:auto; flex:1 1 50%; }
+    .win[data-kind="covercd"] .winbody.layered > .stage{ position:relative; inset:auto; flex:1 1 50%; }
     .cov-right{ display:block; flex:1 1 50%; position:relative;
       border-left:1px solid #a8c8dc;
       background:radial-gradient(ellipse at 50% 42%, #f4fbff 0%, #d8eefb 62%, #bcdcf2 100%); }
-    .cov-right .stage{ position:absolute; inset:0; padding:0; }
+    .win[data-kind="covercd"] .cov-right .stage{ position:absolute; inset:0; padding:0; }
     .cov-right .stage canvas{ width:100%; height:100%; display:block; cursor:grab; }
     .cov-right .side{ position:absolute; inset:12px; z-index:1; padding:12px 14px 10px;
-      background:rgba(255,255,255,.66);
+      background:rgba(255,255,255,.42);
       box-shadow:inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
       display:flex; flex-direction:column; overflow:hidden; }
     .cov-right .cov-player{ flex:none; }
@@ -495,7 +495,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v313</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v314</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -1174,7 +1174,7 @@ function openModel(kind){
         if(window.makeModelViewer){
           covRightViewer = window.makeModelViewer(cv, { drag: true });
           /* CD about the same size as the microwave */
-          if(covRightViewer){ covRightViewer.group.scale.setScalar(0.52); rec.viewers.push(covRightViewer); }
+          if(covRightViewer){ covRightViewer.group.scale.setScalar(0.72); rec.viewers.push(covRightViewer); }
         }
       });
       buildTrackPanel(covRight.querySelector(".side"), fi);
