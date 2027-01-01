@@ -176,11 +176,11 @@
   .cover-row{ cursor:pointer; }
   .cov-folders{ position:absolute; left:50%; top:54%; transform:translate(-50%,-50%);
     display:flex; gap:6px; }
-  .cov-folder{ width:76px; padding:4px 2px 5px; background:none; border:1px dotted transparent;
+  .cov-folder{ width:92px; padding:4px 2px 5px; background:none; border:1px dotted transparent;
     cursor:pointer; text-align:center; }
   .cov-folder:hover{ border:1px dotted #7a7a7a; background:rgba(242,246,251,.55); }
   .cov-folder.on{ border:1px dotted #2f6fb4; background:rgba(214,233,255,.65); }
-  .win[data-kind="covercd"] .cov-folder canvas{ width:72px; height:72px; display:block; margin:0 auto;
+  .win[data-kind="covercd"] .cov-folder canvas{ width:84px; height:84px; display:block; margin:0 auto;
     pointer-events:none; background:none; border:none; box-shadow:none; }
   .cov-folder b{ display:block; margin-top:2px; font-size:12px; color:#16324a;
     text-shadow:0 1px 2px rgba(255,255,255,.9), 0 0 6px rgba(255,255,255,.8); }
@@ -479,7 +479,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v311</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v312</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -2238,7 +2238,7 @@ function buildFolderCD(faceData, spin){
     tilt.add(coverDisc(faceData));
     tilt.rotation.set(-1.85, 0, .12);
     tilt.position.y = .02;
-    tilt.scale.setScalar(1.45);
+    tilt.scale.setScalar(spin ? 1.95 : 1.45);
     yaw.add(tilt);
     g.add(yaw);
     /* folder icons hold a fixed front-ish angle (set by the template,
