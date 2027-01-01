@@ -93,9 +93,12 @@
   .win[data-kind="covercd"] .winbody.layered{ overflow:hidden; }
   .win[data-kind="covercd"] .winbody.layered .side{ position:absolute; left:12px; top:12px; margin:0; padding:6px 10px; }
   .win[data-kind="covercd"] .side .desc{ margin:0; line-height:1.5; }
-  .cov-tracks{ padding:12px 14px 10px; display:flex; flex-direction:column; max-height:calc(100dvh - 190px); }
-  .cov-tracks .cov-player{ flex:none; }
-  .cov-tracks .rel-list{ overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; min-height:0; }
+  .win[data-kind="covertracks"] .winbody.layered{ overflow:hidden; }
+  .win[data-kind="covertracks"] .winbody.layered .side{ position:absolute; inset:12px; margin:0;
+    display:flex; flex-direction:column; overflow:hidden; }
+  .win[data-kind="covertracks"] .cov-player{ flex:none; }
+  .win[data-kind="covertracks"] .rel-list{ flex:1; overflow-y:auto; overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch; min-height:0; }
   .side h3{ margin:0 0 6px; font-size:16px; color:#000080; }
   .side .desc{ margin:0 0 12px; font-size:12.5px; line-height:1.75; color:#333; white-space:pre-line; }
   .winbody.layered{ position:relative; display:block; min-height:308px; }
@@ -369,6 +372,7 @@
     .win[data-kind="sign"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="wave"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .win[data-kind="profile"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
+    .win[data-kind="covertracks"] .winbody.layered{ height:min(860px, calc(100vh - 120px)); }
     .icons{ grid-template-columns:repeat(3, 138px); }
   }
   @media (max-width:760px){
@@ -408,6 +412,7 @@
     .win[data-kind="sign"] .winbody.layered,
     .win[data-kind="wave"] .winbody.layered,
     .win[data-kind="profile"] .winbody.layered{ height:calc(100dvh - 240px); min-height:300px; }
+    .win[data-kind="covertracks"] .winbody.layered{ height:calc(100dvh - 240px); min-height:300px; }
     .win[data-kind="covercd"] .winbody{ height:calc(100dvh - 215px); min-height:280px; }
     .cov-folder{ width:92px; }
     .win[data-kind="covercd"] .cov-folder canvas{ width:84px; height:84px; }
@@ -474,7 +479,7 @@
   <button class="mp-close" title="閉じる">✕</button>
 </div>
 <div class="startmenu" id="startmenu">
-  <div class="head"><span>TezKa</span><span class="head-ver">v310</span></div>
+  <div class="head"><span>TezKa</span><span class="head-ver">v311</span></div>
   <button data-open="profile">👤　Profile</button>
   <button data-open="player">▶️　Preview</button>
   <button data-open="wave">🎵　Works</button>
@@ -770,12 +775,16 @@ function openCoverTracks(fi){
   const fd = COVER_FOLDERS[fi];
   window.__coverFolderOpen = fi;
   const rec = baseWin("covertracks", fd.id);
-  rec.el.style.width = "min(430px, calc(100vw - 28px))";
   const body = rec.el.querySelector(".body-in");
-  body.innerHTML = '<div class="cov-tracks"><div class="cov-player">' +
+  body.innerHTML = '<div class="winbody layered"><div class="stage"><canvas data-three="foldercdspin' + fi + '"></canvas></div>' +
+    '<div class="side"><div class="cov-player">' +
     '<div class="cov-row1"><button class="cov-play" type="button">▶</button><span class="cov-title">―</span><span class="cov-time">0:00 / 0:00</span></div>' +
     '<div class="cov-seek"><div class="cov-fill"></div></div></div>' +
-    '<div class="rel-list"></div></div>';
+    '<div class="rel-list"></div></div></div>';
+  const cv = body.querySelector(".stage canvas");
+  requestAnimationFrame(() => {
+    if(window.makeModelViewer) rec.viewer = window.makeModelViewer(cv, { drag: true });
+  });
   const bar = body.querySelector(".cov-player");
   const list = body.querySelector(".rel-list");
   const ca = new Audio(); ca.preload = "metadata"; window.__coverAudio = ca;
@@ -1132,9 +1141,8 @@ function openModel(kind){
     rec.viewers = [];
     COVER_FOLDERS.forEach((fd, fi) => {
       const b = document.createElement("button"); b.className = "cov-folder"; b.type = "button";
-      b.innerHTML = '<canvas data-three="foldercd' + fi + '" width="144" height="144"></canvas><b></b><small></small>';
+      b.innerHTML = '<canvas data-three="foldercd' + fi + '" width="144" height="144"></canvas><b></b>';
       b.querySelector("b").textContent = fd.id;
-      b.querySelector("small").textContent = fd.tracks.length + "曲";
       b.addEventListener("click", () => {
         if(window.__coverFolderOpen === fi && open.has("covertracks")){ closeWin("covertracks"); return; }
         covFolderBtns.forEach((x, xi) => x.classList.toggle("on", xi === fi));
@@ -1947,8 +1955,8 @@ function buildLantern(){
   return g;
 }
 
-const BUILDERS = { bird:buildBird, folder:buildFolder, cd:buildCD, profile:buildProfile, covercd:buildCoverCD, foldercd0:buildFolderCD0, foldercd1:buildFolderCD1, foldercd2:buildFolderCD2, wave:buildWave, sign:buildSign, soda:buildSoda, cage:buildCage, coffee:buildCoffee, room:buildRoom, lantern:buildLantern };
-const DIST = { bird:3.6, folder:3.2, cd:3.4, profile:2.7, covercd:3.4, foldercd0:3.4, foldercd1:3.4, foldercd2:3.4, wave:3.3, sign:3.5, soda:3.2, cage:3.7, coffee:4.1, room:4.2, lantern:3.4 };
+const BUILDERS = { bird:buildBird, folder:buildFolder, cd:buildCD, profile:buildProfile, covercd:buildCoverCD, foldercd0:buildFolderCD0, foldercd1:buildFolderCD1, foldercd2:buildFolderCD2, foldercdspin0:buildFolderCDSpin0, foldercdspin1:buildFolderCDSpin1, foldercdspin2:buildFolderCDSpin2, wave:buildWave, sign:buildSign, soda:buildSoda, cage:buildCage, coffee:buildCoffee, room:buildRoom, lantern:buildLantern };
+const DIST = { bird:3.6, folder:3.2, cd:3.4, profile:2.7, covercd:3.4, foldercd0:3.4, foldercd1:3.4, foldercd2:3.4, foldercdspin0:3.4, foldercdspin1:3.4, foldercdspin2:3.4, wave:3.3, sign:3.5, soda:3.2, cage:3.7, coffee:4.1, room:4.2, lantern:3.4 };
 const NEED_ENV = { soda:true, lantern:true };
 
 /* ---- tank: a round glass fishbowl with a fish inside (the Links icon) ---- */
@@ -2186,21 +2194,42 @@ function coverDisc(faceData){
   return disc;
 }
 function buildCoverCD(){
-  /* the big disc behind the folders: same jacket as the Preview icon CD,
-     leaning back and slowly turning */
+  /* the microwave from the birdcage, big and slowly turning behind
+     the folders */
   const g = new THREE.Group();
   const yaw = new THREE.Group();
-  const tilt = new THREE.Group();
-  tilt.add(coverDisc(CD_FACE_DATA));
-  tilt.rotation.set(-1.85, 0, .12);
-  tilt.position.y = .02;
-  tilt.scale.setScalar(1.38);
-  yaw.add(tilt);
+  const mw = new THREE.Group();
+  const enamel = std(0xf2efe9, { roughness: 0.35, metalness: 0.08 });
+  const mwDark = std(0x23252c, { roughness: 0.3, metalness: 0.2 });
+  const mwTrim = std(0xb9bdc4, { roughness: 0.3, metalness: 0.6 });
+  [[-0.18,-0.13],[0.18,-0.13],[-0.18,0.13],[0.18,0.13]].forEach(p => {
+    mw.add(mesh(cyl(0.02,0.02,0.03,10), mwDark, p[0], 0.015, p[1]));
+  });
+  mw.add(mesh(box(0.46,0.34,0.37), enamel, 0, 0.20, 0));
+  mw.add(mesh(box(0.25,0.25,0.005), std(0x17181c,{roughness:0.6}), -0.065, 0.20, 0.1875));
+  const cdDisc = mesh(cyl(0.075,0.075,0.006,24), std(0xd9d9de,{roughness:0.25, metalness:0.7}), -0.065, 0.21, 0.1905);
+  cdDisc.rotation.x = Math.PI/2; mw.add(cdDisc);
+  const cdLabel = mesh(cyl(0.028,0.028,0.008,16), std(0x7fb2d9,{roughness:0.5}), -0.065, 0.21, 0.1905);
+  cdLabel.rotation.x = Math.PI/2; mw.add(cdLabel);
+  const mwDoor = new THREE.Group(); mwDoor.position.set(-0.20, 0, 0.185); mw.add(mwDoor);
+  mwDoor.add(mesh(box(0.27,0.27,0.015), mwTrim, 0.135, 0.20, 0.015));
+  const mwGlass = new THREE.Mesh(box(0.22,0.20,0.01), std(0x23252c,{roughness:0.3, metalness:0.2}));
+  mwGlass.position.set(0.135, 0.20, 0.025); mwDoor.add(mwGlass);
+  mwDoor.add(mesh(cyl(0.011,0.011,0.22,8), mwTrim, 0.26, 0.20, 0.045));
+  mw.add(mesh(box(0.13,0.30,0.012), std(0xdcd8ce,{roughness:0.45}), 0.155, 0.20, 0.188));
+  const mwDial = mesh(cyl(0.032,0.032,0.02,16), mwDark, 0.155, 0.225, 0.198);
+  mwDial.rotation.x = Math.PI/2; mw.add(mwDial);
+  mw.add(mesh(box(0.09,0.04,0.008), std(0x9fb98a,{roughness:0.4}), 0.155, 0.315, 0.192));
+  mw.add(mesh(box(0.06,0.02,0.01), mwDark, 0.155, 0.135, 0.192));
+  mw.add(mesh(box(0.06,0.02,0.01), mwDark, 0.155, 0.105, 0.192));
+  mw.scale.setScalar(2.6);
+  mw.position.y = -0.52;
+  yaw.add(mw);
   g.add(yaw);
   g.userData.animate = (t) => { yaw.rotation.y = t * 0.6; };
   return g;
 }
-function buildFolderCD(faceData){
+function buildFolderCD(faceData, spin){
   /* a small CD wearing one folder's jacket, sitting on the big disc */
   return function(){
     const g = new THREE.Group();
@@ -2212,8 +2241,10 @@ function buildFolderCD(faceData){
     tilt.scale.setScalar(1.45);
     yaw.add(tilt);
     g.add(yaw);
-    /* no animate: folder CDs hold a fixed front-ish angle (set by the
-       template, like the Preview icon) so the jacket stays readable */
+    /* folder icons hold a fixed front-ish angle (set by the template,
+       like the Preview icon) so the jacket stays readable; the track
+       window's CD spins behind the list */
+    if(spin) g.userData.animate = (t) => { yaw.rotation.y = t * 0.6; };
     return g;
   };
 }
@@ -2225,6 +2256,9 @@ const COVER_FACE3_DATA = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 function buildFolderCD0(){ return buildFolderCD(COVER_FACE_DATA)(); }
 function buildFolderCD1(){ return buildFolderCD(COVER_FACE2_DATA)(); }
 function buildFolderCD2(){ return buildFolderCD(COVER_FACE3_DATA)(); }
+function buildFolderCDSpin0(){ return buildFolderCD(COVER_FACE_DATA, true)(); }
+function buildFolderCDSpin1(){ return buildFolderCD(COVER_FACE2_DATA, true)(); }
+function buildFolderCDSpin2(){ return buildFolderCD(COVER_FACE3_DATA, true)(); }
 
 
 /* ---- viewers: icons are small live renders; windows get a big viewer ---- */
